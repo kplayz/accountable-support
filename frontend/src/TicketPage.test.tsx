@@ -32,6 +32,7 @@ const base: TicketDetail = {
 function mockFetch(ticket: TicketDetail) {
   const calls: { url: string; init?: RequestInit }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/articles")) return new Response(JSON.stringify({ articles: [] }), { status: 200 });
     calls.push({ url, init });
     const body = url === "/api/meta" ? meta : init?.method === "POST"
       ? { ...ticket, messages: [...ticket.messages, { id: 9, kind: "reply", body: "Try a restart", created_at: "2026-06-01T12:00:00Z", author: { id: 1, name: "Maya Brooks" } }] }

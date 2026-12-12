@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import insert, select
 from sqlalchemy.engine import Engine
 
-from . import db
+from . import db, seed_articles
 
 TEAM = [
     ("Maya Brooks", "maya.brooks@accountable.example"),
@@ -251,3 +251,4 @@ def reset_data(engine: Engine, now: datetime | None = None, ticket_count: int = 
             )
         if rating_rows:
             conn.execute(insert(db.ratings), rating_rows)
+        seed_articles.add_articles(conn, now, rng)

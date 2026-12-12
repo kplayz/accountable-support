@@ -71,6 +71,38 @@ export interface TicketQuery {
   page: number;
 }
 
+export interface ArticleSummary {
+  id: number;
+  title: string;
+  category: string;
+  excerpt: string;
+  updated_at: string;
+}
+
+export interface ArticleTicket {
+  number: number;
+  subject: string;
+  status: Status;
+  priority: Priority;
+  organization: string;
+}
+
+export interface Article {
+  id: number;
+  title: string;
+  category: string;
+  body: string;
+  created_at: string;
+  updated_at: string;
+  tickets: ArticleTicket[];
+}
+
+export interface ArticleInput {
+  title: string;
+  category: string;
+  body: string;
+}
+
 export type MessageKind = "customer" | "reply" | "note" | "change";
 
 export interface TicketMessage {

@@ -6,6 +6,7 @@ import TicketControls from "./TicketControls";
 import { getMeta, getTicket } from "./api";
 import { satisfactionPath, ticketNumber } from "./format";
 import Stars from "./Stars";
+import TicketArticles from "./TicketArticles";
 import { SlaClockLine } from "./Sla";
 import { PriorityPill, StatusPill } from "./Pills";
 import type { Meta, TicketDetail } from "./types";
@@ -105,6 +106,7 @@ export default function TicketPage() {
               <dt>Solved</dt><dd>{fmt(ticket.solved_at)}</dd>
             </dl>
           </section>
+          <TicketArticles ticketNumber={ticket.number} />
           {/* Side column panels: add new ones here. */}
         </aside>
       </div>

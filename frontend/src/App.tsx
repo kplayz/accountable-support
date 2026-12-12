@@ -1,4 +1,6 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import ArticlePage from "./ArticlePage";
+import ArticlesPage from "./ArticlesPage";
 import TicketPage from "./TicketPage";
 
 import DashboardPage from "./DashboardPage";
@@ -29,6 +31,9 @@ function Shell() {
           <NavLink to="/tickets" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
             Tickets
           </NavLink>
+          <NavLink to="/articles" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+            Knowledge base
+          </NavLink>
           <NavLink to="/dashboard" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
             Dashboard
           </NavLink>
@@ -40,6 +45,9 @@ function Shell() {
           <Route path="/" element={<Navigate to="/tickets" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="/articles" element={<ArticlesPage />} />
+          <Route path="/articles/new" element={<ArticlePage />} />
+          <Route path="/articles/:id" element={<ArticlePage />} />
           <Route path="/tickets/:number" element={<TicketPage />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>

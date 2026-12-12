@@ -1,5 +1,6 @@
 import type {
-  Dashboard, MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges, TicketDetail, TicketQuery,
+  Article, ArticleInput, ArticleSummary, Dashboard, MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges,
+  TicketDetail, TicketQuery,
 } from "./types";
 
 export const PAGE_SIZE = 50;
@@ -53,6 +54,44 @@ export const addTicket = (input: NewTicketInput) =>
     body: JSON.stringify(input),
   }).then((r) => json<Ticket>(r));
 
+export function articleParams(q: string, category: string): URLSearchParams {
+  const p = new URLSearchParams();
+  if (q.trim()) p.set("q", q.trim());
+  if (category) p.set("category", category);
+  return p;
+}
+
+export const getArticles = (q = "", category = "", signal?: AbortSignal) =>
+  fetch(`/api/articles?${articleParams(q, category)}`, { signal }).then((r) =>
+    json<{ articles: ArticleSummary[]; categories: string[] }>(r),
+  );
+
+export const getArticle = (id: number | string) => fetch(`/api/articles/${id}`).then((r) => json<Article>(r));
+
+const send = (method: string, url: string, body?: unknown) =>
+  fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+export const addArticle = (input: ArticleInput) => send("POST", "/api/articles", input).then((r) => json<Article>(r));
+
+export const saveArticle = (id: number, input: ArticleInput) =>
+  send("PUT", `/api/articles/${id}`, input).then((r) => json<Article>(r));
+
+export const getTicketArticles = (ticketNumber: number) =>
+  fetch(`/api/tickets/${ticketNumber}/articles`).then((r) => json<{ articles: ArticleSummary[] }>(r));
+
+export const linkArticle = (ticketNumber: number, articleId: number) =>
+  send("POST", `/api/tickets/${ticketNumber}/articles`, { article_id: articleId }).then((r) =>
+    json<{ articles: ArticleSummary[] }>(r),
+  );
+
+export const unlinkArticle = (ticketNumber: number, articleId: number) =>
+  send("DELETE", `/api/tickets/${ticketNumber}/articles/${articleId}`).then((r) =>
+    json<{ articles: ArticleSummary[] }>(r),
+  );
 export const getTicket = (number: number) =>
   fetch(`/api/tickets/${number}`).then((r) => json<TicketDetail>(r));
 
