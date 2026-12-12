@@ -19,6 +19,10 @@ export function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+export function satisfactionPath(number: number): string {
+  return `/satisfaction/${number}`;
+}
+
 /** "45 min", "3 h 20 min", "2 days 4 h". Seconds are rounded down to whole minutes. */
 export function duration(totalSeconds: number): string {
   const minutes = Math.floor(Math.abs(totalSeconds) / 60);

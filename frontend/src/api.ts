@@ -1,4 +1,4 @@
-import type { Article, ArticleInput, ArticleSummary, Meta, Ticket, TicketQuery } from "./types";
+import type { Article, ArticleInput, ArticleSummary, Meta, SatisfactionPageData, Ticket, TicketQuery } from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -89,3 +89,12 @@ export const unlinkArticle = (ticketNumber: number, articleId: number) =>
   send("DELETE", `/api/tickets/${ticketNumber}/articles/${articleId}`).then((r) =>
     json<{ articles: ArticleSummary[] }>(r),
   );
+export const getSatisfaction = (number: string) =>
+  fetch(`/api/satisfaction/${encodeURIComponent(number)}`).then((r) => json<SatisfactionPageData>(r));
+
+export const submitRating = (number: number, rating: number, comment: string) =>
+  fetch(`/api/satisfaction/${number}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating, comment }),
+  }).then((r) => json<SatisfactionPageData>(r));
