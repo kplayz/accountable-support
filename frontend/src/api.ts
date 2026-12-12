@@ -1,4 +1,4 @@
-import type { Dashboard, Meta, Ticket, TicketQuery } from "./types";
+import type { Dashboard, Meta, SatisfactionPageData, Ticket, TicketQuery } from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -52,3 +52,13 @@ export const addTicket = (input: NewTicketInput) =>
   }).then((r) => json<Ticket>(r));
 
 export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashboard>(r));
+
+export const getSatisfaction = (number: string) =>
+  fetch(`/api/satisfaction/${encodeURIComponent(number)}`).then((r) => json<SatisfactionPageData>(r));
+
+export const submitRating = (number: number, rating: number, comment: string) =>
+  fetch(`/api/satisfaction/${number}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating, comment }),
+  }).then((r) => json<SatisfactionPageData>(r));

@@ -133,7 +133,7 @@ export default function DashboardPage() {
             <Card title="SLA breaches" note="Tickets past a target, by priority.">
               <BreachChart data={data.sla_breaches} />
             </Card>
-            <Card title="Satisfaction over time" note="Average rating from 1 to 5, by week.">
+            <Card title="Satisfaction over time" note="Average rating from 1 to 5, by week the rating was given.">
               <SatisfactionChart data={data.satisfaction_by_week} />
             </Card>
           </div>

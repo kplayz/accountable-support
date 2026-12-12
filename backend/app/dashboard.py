@@ -96,8 +96,15 @@ def sla_breaches(tickets: list[dict], now: datetime) -> list[dict]:
 
 
 def satisfaction_by_week(conn: Connection) -> list[dict]:
-    """Average rating per week. Ratings arrive with the satisfaction feature, so this is empty until then."""
-    return []
+    """Average rating and number of ratings per week, by when the rating was given."""
+    sums: dict[datetime, list[int]] = {}
+    for r in conn.execute(select(db.ratings.c.rating, db.ratings.c.created_at)):
+        w = week_start(parse(r.created_at))
+        sums.setdefault(w, []).append(r.rating)
+    return [
+        {"week": w.date().isoformat(), "average": round(sum(v) / len(v), 2), "ratings": len(v)}
+        for w, v in sorted(sums.items())
+    ]
 
 
 def build(conn: Connection, now: datetime | None = None) -> dict:

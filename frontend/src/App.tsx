@@ -1,8 +1,18 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import DashboardPage from "./DashboardPage";
+import SatisfactionPage from "./SatisfactionPage";
 import TicketsPage from "./TicketsPage";
 
 export default function App() {
+  return (
+    <Routes>
+      <Route path="/satisfaction/:number" element={<SatisfactionPage />} />
+      <Route path="*" element={<Shell />} />
+    </Routes>
+  );
+}
+
+function Shell() {
   return (
     <div className="shell">
       <aside className="sidebar">

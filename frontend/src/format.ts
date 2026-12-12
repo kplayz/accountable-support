@@ -32,6 +32,10 @@ export function shortDate(iso: string): string {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
+export function satisfactionPath(number: number): string {
+  return `/satisfaction/${number}`;
+}
+
 /** "45 min", "3 h 20 min", "2 days 4 h". Seconds are rounded down to whole minutes. */
 export function duration(totalSeconds: number): string {
   const minutes = Math.floor(Math.abs(totalSeconds) / 60);

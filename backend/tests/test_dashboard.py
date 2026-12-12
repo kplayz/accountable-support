@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from sqlalchemy import select
 from fastapi.testclient import TestClient
 
 from app import dashboard, db
@@ -61,3 +62,14 @@ def test_endpoint_matches_database(client):
     assert sum(w["created"] for w in data["volume_by_week"]) == total
     assert [r["priority"] for r in data["response_times"]] == db.PRIORITIES
     assert data["sla_breaches"] and data["totals"]["open"] + data["totals"]["solved"] == total
+
+
+def test_satisfaction_averages_ratings_by_week(client):
+    data = client.get("/api/dashboard").json()
+    weeks = data["satisfaction_by_week"]
+    assert weeks, "the sample data has ratings"
+    with client.app.state.engine.connect() as conn:
+        rows = conn.execute(select(db.ratings.c.rating)).all()
+    assert sum(w["ratings"] for w in weeks) == len(rows)
+    assert all(1 <= w["average"] <= 5 for w in weeks)
+    assert [w["week"] for w in weeks] == sorted(w["week"] for w in weeks)
