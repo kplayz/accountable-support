@@ -5,7 +5,7 @@ import TicketTable from "./TicketTable";
 import type { Meta, SortKey, Ticket, TicketQuery } from "./types";
 
 const INITIAL: TicketQuery = {
-  q: "", status: "", priority: "", organizationId: "", assignee: "",
+  q: "", status: "", priority: "", organizationId: "", assignee: "", breached: false,
   sort: "created", direction: "desc", page: 0,
 };
 
@@ -64,7 +64,7 @@ export default function TicketsPage() {
     }));
   }
 
-  const filtered = query.q || query.status || query.priority || query.organizationId || query.assignee;
+  const filtered = query.q || query.status || query.priority || query.organizationId || query.assignee || query.breached;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   function clear() {
@@ -120,6 +120,14 @@ export default function TicketsPage() {
             <option value="none">Unassigned</option>
             {meta?.team.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={query.breached}
+              onChange={(e) => setQuery((q) => ({ ...q, breached: e.target.checked, page: 0 }))}
+            />
+            Breached only
+          </label>
           {filtered && (
             <button type="button" className="btn link" onClick={clear}>Clear filters</button>
           )}
