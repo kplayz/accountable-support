@@ -1,4 +1,5 @@
 import { timeAgo, ticketNumber } from "./format";
+import { SlaSummary } from "./Sla";
 import { PriorityPill, StatusPill } from "./Pills";
 import type { SortKey, Ticket } from "./types";
 
@@ -40,6 +41,7 @@ export default function TicketTable({ tickets, sort, direction, onSort }: Props)
               </th>
             );
           })}
+          <th><span className="sort-button static">SLA</span></th>
         </tr>
       </thead>
       <tbody>
@@ -54,6 +56,7 @@ export default function TicketTable({ tickets, sort, direction, onSort }: Props)
             <td><PriorityPill priority={t.priority} /></td>
             <td><StatusPill status={t.status} /></td>
             <td>{t.assignee ? t.assignee.name : <span className="muted">Unassigned</span>}</td>
+            <td><SlaSummary sla={t.sla} /></td>
             <td className="muted" title={new Date(t.created_at).toLocaleString("en-GB")}>
               {timeAgo(t.created_at)}
             </td>

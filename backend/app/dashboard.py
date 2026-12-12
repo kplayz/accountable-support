@@ -10,16 +10,10 @@ from statistics import median
 from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
-from . import db
+from . import db, sla
 
 HOUR = 3600.0
-# (first reply, solve) targets in hours, calendar time, from the intent.
-SLA_HOURS = {
-    "Urgent": (1, 4),
-    "High": (4, 24),
-    "Normal": (8, 72),
-    "Low": (24, 168),
-}
+SLA_HOURS = sla.TARGET_HOURS  # (first reply, solve) hours, one copy for the whole app
 
 
 def parse(iso: str) -> datetime:
