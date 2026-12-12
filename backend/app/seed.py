@@ -3,7 +3,7 @@
 import random
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import insert
+from sqlalchemy import insert, select
 from sqlalchemy.engine import Engine
 
 from . import db
@@ -106,6 +106,14 @@ NOTES = [
     "Waiting on the supplier to confirm the fix date.",
     "Similar to a ticket last month, same cause likely.",
 ]
+
+RATING_COMMENTS = {
+    1: ["Still not fixed and nobody got back to me.", "Took far too long."],
+    2: ["The problem came back the next day.", "Slow to respond, but it got sorted."],
+    3: ["It works now. The wait was longer than I hoped.", "Fine, though I had to chase twice."],
+    4: ["Quick and clear, thank you.", "Fixed, and the explanation was helpful."],
+    5: ["Brilliant, sorted within the hour.", "Very patient and thorough, thank you.", "Exactly what we needed."],
+}
 
 PRIORITY_WEIGHTS = [("Low", 20), ("Normal", 50), ("High", 22), ("Urgent", 8)]
 FIRST_REPLY_MINUTES = {"Urgent": (10, 90), "High": (20, 300), "Normal": (30, 600), "Low": (60, 1600)}
@@ -223,3 +231,23 @@ def reset_data(engine: Engine, now: datetime | None = None, ticket_count: int = 
                 add("change", assignee, "Status changed from Open to Solved", solved)
 
         conn.execute(insert(db.ticket_messages), sorted(message_rows, key=lambda r: r["created_at"]))
+
+        # Ratings on most of the solved tickets, mostly good.
+        rate_rng = random.Random(55)
+        solved_rows = conn.execute(
+            select(db.tickets.c.id, db.tickets.c.solved_at).where(db.tickets.c.status == "Solved")
+        ).all()
+        rating_rows = []
+        for r in solved_rows:
+            if rate_rng.random() > 0.8:
+                continue
+            rating = rate_rng.choices([1, 2, 3, 4, 5], weights=[4, 6, 15, 35, 40])[0]
+            comment = rate_rng.choice(RATING_COMMENTS[rating]) if rate_rng.random() < 0.6 else ""
+            when = datetime.fromisoformat(r.solved_at.replace("Z", "+00:00")) + timedelta(
+                hours=rate_rng.uniform(1, 30)
+            )
+            rating_rows.append(
+                dict(ticket_id=r.id, rating=rating, comment=comment, created_at=iso(min(when, now)))
+            )
+        if rating_rows:
+            conn.execute(insert(db.ratings), rating_rows)

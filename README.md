@@ -17,6 +17,7 @@ The first run installs what is missing, then starts the backend (port 8780) and 
 What it does so far:
 
 - A ticket list as the landing page, with search over subjects, customers and ticket numbers, filters by status, priority, organization and assignee, sortable columns and paging.
+- Customer satisfaction: a solved ticket without a rating shows a "Satisfaction page" link in the list (`/satisfaction/<ticket number>`). The customer rates the answer from 1 to 5 and can leave a comment. The rating and comment then show in the ticket list, which can be sorted by rating. Most solved sample tickets already have a rating.
 - Add ticket, on behalf of a customer contact.
 - Sample data of about 150 tickets from 24 customer organizations, loaded the first time the app starts. Dates are relative to today. The database is `data/support.db`.
 

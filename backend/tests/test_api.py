@@ -98,3 +98,45 @@ def test_add_ticket_validation(client):
     assert client.post("/api/tickets", json={"subject": "  ", "contact_id": 1}).status_code == 422
     assert client.post("/api/tickets", json={"subject": "x", "contact_id": 99999}).status_code == 422
     assert client.post("/api/tickets", json={"subject": "x", "contact_id": 1, "priority": "Huge"}).status_code == 422
+
+
+def _ticket(client, status):
+    r = client.get("/api/tickets", params={"status": status, "limit": 200}).json()["tickets"]
+    return r
+
+
+def test_seed_has_ratings_on_most_solved_tickets(client):
+    solved = _ticket(client, "Solved")
+    rated = [t for t in solved if t["satisfaction"]]
+    assert len(rated) >= 0.6 * len(solved)
+    assert all(1 <= t["satisfaction"]["rating"] <= 5 for t in rated)
+    assert all(t["satisfaction"] is None for t in _ticket(client, "Open"))
+
+
+def test_rate_a_solved_ticket(client):
+    unrated = next(t for t in _ticket(client, "Solved") if t["satisfaction"] is None)
+    n = unrated["number"]
+    page = client.get(f"/api/satisfaction/{n}").json()
+    assert page["subject"] == unrated["subject"] and page["satisfaction"] is None
+    r = client.post(f"/api/satisfaction/{n}", json={"rating": 4, "comment": " Quick help. "})
+    assert r.status_code == 201
+    assert r.json()["satisfaction"]["rating"] == 4 and r.json()["satisfaction"]["comment"] == "Quick help."
+    again = client.get("/api/tickets", params={"q": f"#{n}"}).json()["tickets"][0]
+    assert again["satisfaction"]["comment"] == "Quick help."
+    assert client.post(f"/api/satisfaction/{n}", json={"rating": 5}).status_code == 409
+
+
+def test_rating_rules(client):
+    open_ticket = _ticket(client, "Open")[0]["number"]
+    assert client.post(f"/api/satisfaction/{open_ticket}", json={"rating": 3}).status_code == 409
+    solved = next(t for t in _ticket(client, "Solved") if t["satisfaction"] is None)["number"]
+    assert client.post(f"/api/satisfaction/{solved}", json={"rating": 0}).status_code == 422
+    assert client.post(f"/api/satisfaction/{solved}", json={"rating": 6}).status_code == 422
+    assert client.get("/api/satisfaction/999999").status_code == 404
+    assert client.post("/api/satisfaction/999999", json={"rating": 3}).status_code == 404
+
+
+def test_sort_by_rating(client):
+    r = client.get("/api/tickets", params={"sort": "rating", "direction": "desc", "limit": 200}).json()
+    ratings = [(t["satisfaction"] or {"rating": 0})["rating"] for t in r["tickets"]]
+    assert ratings == sorted(ratings, reverse=True)

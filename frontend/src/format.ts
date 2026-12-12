@@ -18,3 +18,7 @@ export function ticketNumber(n: number): string {
 export function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
+
+export function satisfactionPath(number: number): string {
+  return `/satisfaction/${number}`;
+}
