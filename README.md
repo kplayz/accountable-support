@@ -18,7 +18,8 @@ What it does so far:
 
 - A ticket list as the landing page, with search over subjects, customers and ticket numbers, filters by status, priority, organization and assignee, sortable columns and paging.
 - Add ticket, on behalf of a customer contact.
-- Sample data of about 150 tickets from 24 customer organizations, loaded the first time the app starts. Dates are relative to today. The database is `data/support.db`.
+- A knowledge base of help articles, with search and categories. Articles can be written and edited, and each one lists the tickets linked to it. The API to link an article to a ticket is ready, and the ticket page will use it once ticket detail is merged.
+- Sample data of about 150 tickets from 24 customer organizations and 15 articles, loaded the first time the app starts. Dates are relative to today. The database is `data/support.db`.
 
 Other commands:
 

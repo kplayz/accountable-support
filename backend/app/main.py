@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, insert, or_, select
 from sqlalchemy.engine import Engine
 
-from . import db, seed
+from . import articles, db, seed
 
 PRIORITY_RANK = case(
     *[(db.tickets.c.priority == p, i) for i, p in enumerate(db.PRIORITIES)], else_=0
@@ -187,6 +187,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         )
         row = conn.execute(base.where(db.tickets.c.id == number)).one()
         return row_to_ticket(row)
+
+    articles.register(app, get_conn)
 
     return app
 

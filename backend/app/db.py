@@ -105,3 +105,25 @@ def create_schema(engine: Engine) -> None:
 def is_empty(engine: Engine) -> bool:
     with engine.connect() as conn:
         return conn.execute(select(tickets.c.id).limit(1)).first() is None
+
+
+# Help articles for the knowledge base. Dates are ISO 8601 UTC strings.
+articles = Table(
+    "articles",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("title", String, nullable=False),
+    Column("category", String, nullable=False),
+    Column("body", Text, nullable=False),
+    Column("created_at", String, nullable=False),
+    Column("updated_at", String, nullable=False),
+)
+
+# Which articles are linked to which tickets.
+ticket_articles = Table(
+    "ticket_articles",
+    metadata,
+    Column("ticket_id", Integer, ForeignKey("tickets.id"), primary_key=True),
+    Column("article_id", Integer, ForeignKey("articles.id"), primary_key=True),
+    Column("linked_at", String, nullable=False),
+)
