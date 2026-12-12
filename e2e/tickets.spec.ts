@@ -62,3 +62,13 @@ test("asks for a subject when adding a ticket", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Add ticket" }).click();
   await expect(page.getByRole("alert")).toContainText("subject");
 });
+
+test("shows time left and filters to breached tickets", async ({ page }) => {
+  await page.goto("/tickets");
+  const rows = page.locator("table.tickets tbody tr");
+  await expect(rows.first().locator(".sla")).toContainText("Reply");
+  await page.getByLabel("Breached only").check();
+  await expect(page.getByText("match your filters")).toBeVisible();
+  await expect(rows.first()).toContainText("Breached");
+  await expect(rows.filter({ hasNotText: "Breached" })).toHaveCount(0);
+});

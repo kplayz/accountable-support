@@ -140,3 +140,26 @@ def test_sort_by_rating(client):
     r = client.get("/api/tickets", params={"sort": "rating", "direction": "desc", "limit": 200}).json()
     ratings = [(t["satisfaction"] or {"rating": 0})["rating"] for t in r["tickets"]]
     assert ratings == sorted(ratings, reverse=True)
+
+
+def test_tickets_carry_sla_and_breached_filter_matches(client):
+    from app import sla
+
+    everything = client.get("/api/tickets", params={"limit": 200}).json()["tickets"]
+    assert all({"first_reply", "solve", "state"} <= set(t["sla"]) for t in everything)
+    expected = {t["number"] for t in everything if t["sla"]["state"] == "breached"}
+    assert expected  # the sample data has breached tickets
+    assert any(t["sla"]["state"] == "near" for t in everything)
+    got = client.get("/api/tickets", params={"breached": True, "limit": 200}).json()
+    assert {t["number"] for t in got["tickets"]} == expected
+    assert got["total"] == len(expected)
+    meta = client.get("/api/meta").json()
+    assert meta["sla_targets"]["Urgent"] == {"first_reply_hours": 1, "solve_hours": 4}
+
+
+def test_new_ticket_starts_with_time_left(client):
+    meta = client.get("/api/meta").json()
+    r = client.post("/api/tickets", json={"subject": "Printer", "contact_id": meta["contacts"][0]["id"], "priority": "High"})
+    t = r.json()
+    assert t["sla"]["state"] == "ok"
+    assert 4 * 3600 - 60 <= t["sla"]["first_reply"]["seconds_left"] <= 4 * 3600

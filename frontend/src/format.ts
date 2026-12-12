@@ -22,3 +22,15 @@ export function slug(text: string): string {
 export function satisfactionPath(number: number): string {
   return `/satisfaction/${number}`;
 }
+
+/** "45 min", "3 h 20 min", "2 days 4 h". Seconds are rounded down to whole minutes. */
+export function duration(totalSeconds: number): string {
+  const minutes = Math.floor(Math.abs(totalSeconds) / 60);
+  if (minutes < 1) return "under 1 min";
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+  const days = Math.floor(hours / 24);
+  const rest = hours % 24;
+  return `${days} ${days === 1 ? "day" : "days"}${rest ? ` ${rest} h` : ""}`;
+}

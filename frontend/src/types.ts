@@ -1,6 +1,22 @@
 export type Priority = "Low" | "Normal" | "High" | "Urgent";
 export type Status = "New" | "Open" | "Waiting on customer" | "Solved";
 
+export type SlaState = "ok" | "near" | "breached" | "met";
+
+export interface SlaClock {
+  target_hours: number;
+  due_at: string;
+  state: SlaState;
+  stopped: boolean;
+  seconds_left: number;
+}
+
+export interface Sla {
+  first_reply: SlaClock;
+  solve: SlaClock;
+  state: "ok" | "near" | "breached";
+}
+
 export interface Ticket {
   number: number;
   subject: string;
@@ -12,6 +28,7 @@ export interface Ticket {
   contact: { id: number; name: string };
   organization: { id: number; name: string };
   assignee: { id: number; name: string } | null;
+  sla: Sla;
   satisfaction: Satisfaction | null;
 }
 
@@ -48,6 +65,7 @@ export interface TicketQuery {
   priority: string;
   organizationId: string;
   assignee: string;
+  breached: boolean;
   sort: SortKey;
   direction: "asc" | "desc";
   page: number;

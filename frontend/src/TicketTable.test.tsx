@@ -7,6 +7,7 @@ import type { Ticket } from "./types";
 const ticket: Ticket = {
   number: 1010, subject: "Wi-Fi drops every afternoon", priority: "Urgent", status: "Open",
   created_at: "2026-06-01T10:00:00Z", first_answered_at: null, solved_at: null,
+  sla: { first_reply: { target_hours: 1, due_at: "2026-06-01T11:00:00Z", state: "ok", stopped: false, seconds_left: 1800 }, solve: { target_hours: 4, due_at: "2026-06-01T14:00:00Z", state: "ok", stopped: false, seconds_left: 9000 }, state: "ok" },
   contact: { id: 1, name: "Sam Carter" }, organization: { id: 1, name: "Harbor & Pine" }, assignee: null,
   satisfaction: null,
 };
