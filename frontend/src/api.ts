@@ -1,4 +1,4 @@
-import type { Meta, Ticket, TicketQuery } from "./types";
+import type { Dashboard, Meta, Ticket, TicketQuery } from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -49,3 +49,5 @@ export const addTicket = (input: NewTicketInput) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   }).then((r) => json<Ticket>(r));
+
+export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashboard>(r));

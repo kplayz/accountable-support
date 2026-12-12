@@ -18,6 +18,7 @@ What it does so far:
 
 - A ticket list as the landing page, with search over subjects, customers and ticket numbers, filters by status, priority, organization and assignee, sortable columns and paging.
 - Add ticket, on behalf of a customer contact.
+- A dashboard with charts of ticket volume by week (line), median first reply and solve times by priority (bar), SLA breaches by priority (bar) and satisfaction over time (line, empty until ratings exist). The numbers come from `/api/dashboard`, worked out in `backend/app/dashboard.py`.
 - Sample data of about 150 tickets from 24 customer organizations, loaded the first time the app starts. Dates are relative to today. The database is `data/support.db`.
 
 Other commands:
