@@ -18,6 +18,7 @@ What it does so far:
 
 - A ticket list as the landing page, with search over subjects, customers and ticket numbers, filters by status, priority, organization and assignee, sortable columns and paging.
 - Add ticket, on behalf of a customer contact.
+- Ticket detail: click a subject to open the conversation, oldest first, with internal notes shown differently and an entry for every change. Reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when it was first answered; notes don't.
 - Sample data of about 150 tickets from 24 customer organizations, loaded the first time the app starts. Dates are relative to today. The database is `data/support.db`.
 
 Other commands:

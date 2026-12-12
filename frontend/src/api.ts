@@ -1,4 +1,4 @@
-import type { Meta, Ticket, TicketQuery } from "./types";
+import type { MessageKind, Meta, Ticket, TicketChanges, TicketDetail, TicketQuery } from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -49,3 +49,20 @@ export const addTicket = (input: NewTicketInput) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   }).then((r) => json<Ticket>(r));
+
+export const getTicket = (number: number) =>
+  fetch(`/api/tickets/${number}`).then((r) => json<TicketDetail>(r));
+
+export const addMessage = (number: number, kind: MessageKind, body: string) =>
+  fetch(`/api/tickets/${number}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, body }),
+  }).then((r) => json<TicketDetail>(r));
+
+export const changeTicket = (number: number, changes: TicketChanges) =>
+  fetch(`/api/tickets/${number}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  }).then((r) => json<TicketDetail>(r));

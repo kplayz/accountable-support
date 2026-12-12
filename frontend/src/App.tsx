@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import TicketPage from "./TicketPage";
 import TicketsPage from "./TicketsPage";
 
 export default function App() {
@@ -23,6 +24,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/tickets" replace />} />
           <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="/tickets/:number" element={<TicketPage />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>
       </main>

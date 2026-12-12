@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import TicketTable from "./TicketTable";
 import type { Ticket } from "./types";
 
@@ -10,16 +11,21 @@ const ticket: Ticket = {
 };
 
 it("shows ticket details and marks unassigned tickets", () => {
-  render(<TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={() => {}} />);
+  render(<MemoryRouter><TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={() => {}} /></MemoryRouter>);
   expect(screen.getByText("#1010")).toBeInTheDocument();
   expect(screen.getByText("Harbor & Pine")).toBeInTheDocument();
   expect(screen.getByText("Unassigned")).toBeInTheDocument();
   expect(screen.getByText("Urgent")).toBeInTheDocument();
 });
 
+it("links each subject to its ticket", () => {
+  render(<MemoryRouter><TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={() => {}} /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Wi-Fi drops every afternoon" })).toHaveAttribute("href", "/tickets/1010");
+});
+
 it("reports the sort column and its direction", async () => {
   const onSort = vi.fn();
-  render(<TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={onSort} />);
+  render(<MemoryRouter><TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={onSort} /></MemoryRouter>);
   expect(screen.getByRole("columnheader", { name: /Created/ })).toHaveAttribute("aria-sort", "descending");
   await userEvent.click(screen.getByRole("button", { name: /Priority/ }));
   expect(onSort).toHaveBeenCalledWith("priority");

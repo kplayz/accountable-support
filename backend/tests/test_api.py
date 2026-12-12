@@ -98,3 +98,95 @@ def test_add_ticket_validation(client):
     assert client.post("/api/tickets", json={"subject": "  ", "contact_id": 1}).status_code == 422
     assert client.post("/api/tickets", json={"subject": "x", "contact_id": 99999}).status_code == 422
     assert client.post("/api/tickets", json={"subject": "x", "contact_id": 1, "priority": "Huge"}).status_code == 422
+
+
+def _ticket(client, **filters):
+    return client.get("/api/tickets", params={"limit": 200, **filters}).json()["tickets"]
+
+
+def _new_ticket(client, assignee_id=None):
+    r = client.post(
+        "/api/tickets",
+        json={"subject": "Printer offline", "contact_id": 1, "assignee_id": assignee_id, "message": "It is off."},
+    )
+    assert r.status_code == 201
+    return r.json()["number"]
+
+
+def test_ticket_detail_has_conversation_oldest_first(client):
+    number = _ticket(client, status="Solved")[0]["number"]
+    t = client.get(f"/api/tickets/{number}").json()
+    assert t["number"] == number
+    assert t["messages"][0]["kind"] == "customer"
+    times = [m["created_at"] for m in t["messages"]]
+    assert times == sorted(times)
+    assert {m["kind"] for m in t["messages"]} <= {"customer", "reply", "note", "change"}
+
+
+def test_unknown_ticket_is_404(client):
+    assert client.get("/api/tickets/999999").status_code == 404
+    assert client.patch("/api/tickets/999999", json={"status": "Open"}).status_code == 404
+
+
+def test_first_reply_sets_first_answered_but_a_note_does_not(client):
+    n = _new_ticket(client, assignee_id=2)
+    note = client.post(f"/api/tickets/{n}/messages", json={"kind": "note", "body": "Check the logs"})
+    assert note.status_code == 201
+    assert note.json()["first_answered_at"] is None
+    reply = client.post(f"/api/tickets/{n}/messages", json={"kind": "reply", "body": "On it"}).json()
+    first = reply["first_answered_at"]
+    assert first is not None
+    last = reply["messages"][-1]
+    assert last["kind"] == "reply" and last["author"]["id"] == 2
+    again = client.post(f"/api/tickets/{n}/messages", json={"kind": "reply", "body": "More"}).json()
+    assert again["first_answered_at"] == first
+
+
+def test_customer_answer_has_no_author_and_does_not_answer(client):
+    n = _new_ticket(client)
+    t = client.post(f"/api/tickets/{n}/messages", json={"kind": "customer", "body": "Still broken"}).json()
+    assert t["messages"][-1]["author"] is None
+    assert t["first_answered_at"] is None
+
+
+def test_reply_and_note_need_an_assignee(client):
+    n = _new_ticket(client)
+    for kind in ("reply", "note"):
+        r = client.post(f"/api/tickets/{n}/messages", json={"kind": kind, "body": "Hi"})
+        assert r.status_code == 422
+    assert client.post(f"/api/tickets/{n}/messages", json={"kind": "reply", "body": "   "}).status_code == 422
+
+
+def test_changes_are_logged_and_persisted(client):
+    n = _new_ticket(client, assignee_id=1)
+    t = client.patch(f"/api/tickets/{n}", json={"status": "Open", "priority": "Urgent", "assignee_id": 3}).json()
+    assert (t["status"], t["priority"], t["assignee"]["id"]) == ("Open", "Urgent", 3)
+    texts = [m["body"] for m in t["messages"] if m["kind"] == "change"]
+    assert len(texts) == 3
+    assert "Status changed from New to Open" in texts
+    assert "Priority changed from Normal to Urgent" in texts
+    assert any(x.startswith("Assignee changed from ") and x.endswith(" to " + t["assignee"]["name"]) for x in texts)
+    assert client.get(f"/api/tickets/{n}").json()["status"] == "Open"
+
+
+def test_unchanged_values_make_no_entry_and_assignee_can_be_cleared(client):
+    n = _new_ticket(client, assignee_id=1)
+    t = client.patch(f"/api/tickets/{n}", json={"status": "New", "priority": "Normal"}).json()
+    assert not [m for m in t["messages"] if m["kind"] == "change"]
+    t = client.patch(f"/api/tickets/{n}", json={"assignee_id": None}).json()
+    assert t["assignee"] is None
+    assert t["messages"][-1]["body"].endswith("to nobody")
+
+
+def test_solving_sets_solved_at_and_reopening_clears_it(client):
+    n = _new_ticket(client, assignee_id=1)
+    solved = client.patch(f"/api/tickets/{n}", json={"status": "Solved"}).json()
+    assert solved["solved_at"] is not None
+    reopened = client.patch(f"/api/tickets/{n}", json={"status": "Open"}).json()
+    assert reopened["solved_at"] is None
+
+
+def test_invalid_changes_are_rejected(client):
+    n = _new_ticket(client)
+    assert client.patch(f"/api/tickets/{n}", json={"status": "Nope"}).status_code == 422
+    assert client.patch(f"/api/tickets/{n}", json={"assignee_id": 999}).status_code == 422
