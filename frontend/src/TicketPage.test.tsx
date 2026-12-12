@@ -16,6 +16,11 @@ const base: TicketDetail = {
   created_at: "2026-06-01T10:00:00Z", first_answered_at: null, solved_at: null,
   contact: { id: 1, name: "Sam Carter" }, organization: { id: 1, name: "Harbor & Pine" },
   assignee: { id: 1, name: "Maya Brooks" },
+  sla: {
+    first_reply: { target_hours: 4, due_at: "2026-06-01T14:00:00Z", state: "ok", stopped: false, seconds_left: 3600 },
+    solve: { target_hours: 24, due_at: "2026-06-02T10:00:00Z", state: "ok", stopped: false, seconds_left: 80000 },
+    state: "ok",
+  },
   messages: [
     { id: 1, kind: "customer", body: "It keeps dropping", created_at: "2026-06-01T10:00:00Z", author: null },
     { id: 2, kind: "note", body: "Looks like the router", created_at: "2026-06-01T11:00:00Z", author: { id: 1, name: "Maya Brooks" } },

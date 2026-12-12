@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, insert, or_, select, update
 from sqlalchemy.engine import Engine
 
-from . import db, seed
+from . import db, seed, sla
 
 PRIORITY_RANK = case(
     *[(db.tickets.c.priority == p, i) for i, p in enumerate(db.PRIORITIES)], else_=0
@@ -75,6 +75,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             "contact": {"id": r.contact_id, "name": r.contact_name},
             "organization": {"id": r.organization_id, "name": r.organization_name},
             "assignee": {"id": r.assignee_id, "name": r.assignee_name} if r.assignee_id else None,
+            "sla": sla.sla_for(r.priority, r.created_at, r.first_answered_at, r.solved_at),
         }
 
     @app.get("/api/health")
@@ -86,6 +87,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return {
             "statuses": db.STATUSES,
             "priorities": db.PRIORITIES,
+            "sla_targets": {
+                p: {"first_reply_hours": h[0], "solve_hours": h[1]} for p, h in sla.TARGET_HOURS.items()
+            },
             "team": [
                 {"id": r.id, "name": r.name}
                 for r in conn.execute(select(db.team_members).order_by(db.team_members.c.id))
@@ -109,6 +113,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         priority: list[str] = Query(default=[]),
         organization_id: int | None = None,
         assignee: str | None = None,  # a team member id, or "none"
+        breached: bool = False,
         sort: str = "created",
         direction: Literal["asc", "desc"] = "desc",
         limit: int = Query(50, ge=1, le=200),
@@ -141,6 +146,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             if not assignee.isdigit():
                 raise HTTPException(422, "assignee must be a team member id or 'none'")
             conds.append(db.tickets.c.assignee_id == int(assignee))
+        if breached:
+            conds.append(sla.breached_condition(datetime.now(timezone.utc)))
         where = and_(*conds) if conds else None
 
         count_q = select(func.count()).select_from(base.subquery())

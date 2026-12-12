@@ -5,6 +5,7 @@ import Conversation from "./Conversation";
 import TicketControls from "./TicketControls";
 import { getMeta, getTicket } from "./api";
 import { ticketNumber } from "./format";
+import { SlaClockLine } from "./Sla";
 import { PriorityPill, StatusPill } from "./Pills";
 import type { Meta, TicketDetail } from "./types";
 
@@ -69,6 +70,11 @@ export default function TicketPage() {
           <section className="panel" aria-label="Ticket details">
             <h2>Details</h2>
             <TicketControls ticket={ticket} meta={meta} onUpdated={setTicket} />
+          </section>
+          <section className="panel" aria-label="Targets">
+            <h2>Targets</h2>
+            <SlaClockLine label="First reply" clock={ticket.sla.first_reply} />
+            <SlaClockLine label="Solve" clock={ticket.sla.solve} />
           </section>
           <section className="panel" aria-label="Customer">
             <h2>Customer</h2>
