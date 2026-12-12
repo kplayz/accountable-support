@@ -44,3 +44,25 @@ test("an article shows the tickets linked to it", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Linked tickets" })).toBeVisible();
   await expect(page.locator(".linked-tickets li").first()).toContainText("#");
 });
+
+test("links an article from a ticket and sees the ticket on the article", async ({ page }) => {
+  await page.goto("/tickets");
+  await page.getByLabel("Search tickets").fill("Label printer prints blank labels");
+  const rows = page.locator("table.tickets tbody tr");
+  await expect(rows.filter({ hasNotText: "Label printer prints blank labels" })).toHaveCount(0);
+  await rows.first().getByRole("link").first().click();
+  const panel = page.getByRole("region", { name: "Knowledge base articles" });
+  await expect(panel).toBeVisible();
+
+  await panel.getByRole("button", { name: "Link an article" }).click();
+  await panel.getByLabel("Search articles to link").fill("two-factor");
+  await panel.getByRole("button", { name: /^Link Two-factor/ }).click();
+  const linked = panel.getByRole("link", { name: "Two-factor codes not arriving" });
+  await expect(linked).toBeVisible();
+
+  await page.reload();
+  await expect(linked).toBeVisible();
+  await linked.click();
+  await expect(page.getByRole("heading", { name: "Linked tickets" })).toBeVisible();
+  await expect(page.locator(".linked-tickets li").filter({ hasText: "Label printer prints blank labels" })).toHaveCount(1);
+});

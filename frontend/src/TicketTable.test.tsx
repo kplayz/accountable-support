@@ -20,6 +20,11 @@ it("shows ticket details and marks unassigned tickets", () => {
   expect(screen.getByText("Urgent")).toBeInTheDocument();
 });
 
+it("links each subject to its ticket", () => {
+  render(<MemoryRouter><TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={() => {}} /></MemoryRouter>);
+  expect(screen.getByRole("link", { name: "Wi-Fi drops every afternoon" })).toHaveAttribute("href", "/tickets/1010");
+});
+
 it("reports the sort column and its direction", async () => {
   const onSort = vi.fn();
   render(<TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={onSort} />, { wrapper: MemoryRouter });

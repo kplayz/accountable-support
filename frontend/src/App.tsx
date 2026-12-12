@@ -1,6 +1,8 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import ArticlePage from "./ArticlePage";
 import ArticlesPage from "./ArticlesPage";
+import TicketPage from "./TicketPage";
+
 import DashboardPage from "./DashboardPage";
 import SatisfactionPage from "./SatisfactionPage";
 import TicketsPage from "./TicketsPage";
@@ -46,6 +48,7 @@ function Shell() {
           <Route path="/articles" element={<ArticlesPage />} />
           <Route path="/articles/new" element={<ArticlePage />} />
           <Route path="/articles/:id" element={<ArticlePage />} />
+          <Route path="/tickets/:number" element={<TicketPage />} />
           <Route path="*" element={<Navigate to="/tickets" replace />} />
         </Routes>
       </main>

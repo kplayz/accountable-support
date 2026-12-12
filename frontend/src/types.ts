@@ -103,6 +103,26 @@ export interface ArticleInput {
   body: string;
 }
 
+export type MessageKind = "customer" | "reply" | "note" | "change";
+
+export interface TicketMessage {
+  id: number;
+  kind: MessageKind;
+  body: string;
+  created_at: string;
+  author: { id: number; name: string } | null;
+}
+
+export interface TicketDetail extends Ticket {
+  messages: TicketMessage[];
+}
+
+export interface TicketChanges {
+  status?: Status;
+  priority?: Priority;
+  assignee_id?: number | null;
+}
+
 export interface Dashboard {
   totals: { tickets: number; open: number; solved: number };
   volume_by_week: { week: string; created: number; solved: number }[];

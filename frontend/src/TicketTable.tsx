@@ -51,7 +51,7 @@ export default function TicketTable({ tickets, sort, direction, onSort }: Props)
         {tickets.map((t) => (
           <tr key={t.number}>
             <td className="mono">{ticketNumber(t.number)}</td>
-            <td className="subject">{t.subject}</td>
+            <td className="subject"><Link to={`/tickets/${t.number}`}>{t.subject}</Link></td>
             <td>
               <div>{t.organization.name}</div>
               <div className="muted">{t.contact.name}</div>

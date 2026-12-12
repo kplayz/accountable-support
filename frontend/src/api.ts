@@ -1,4 +1,7 @@
-import type { Article, ArticleInput, ArticleSummary, Dashboard, Meta, SatisfactionPageData, Ticket, TicketQuery } from "./types";
+import type {
+  Article, ArticleInput, ArticleSummary, Dashboard, MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges,
+  TicketDetail, TicketQuery,
+} from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -89,6 +92,23 @@ export const unlinkArticle = (ticketNumber: number, articleId: number) =>
   send("DELETE", `/api/tickets/${ticketNumber}/articles/${articleId}`).then((r) =>
     json<{ articles: ArticleSummary[] }>(r),
   );
+export const getTicket = (number: number) =>
+  fetch(`/api/tickets/${number}`).then((r) => json<TicketDetail>(r));
+
+export const addMessage = (number: number, kind: MessageKind, body: string) =>
+  fetch(`/api/tickets/${number}/messages`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, body }),
+  }).then((r) => json<TicketDetail>(r));
+
+export const changeTicket = (number: number, changes: TicketChanges) =>
+  fetch(`/api/tickets/${number}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(changes),
+  }).then((r) => json<TicketDetail>(r));
+
 export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashboard>(r));
 
 export const getSatisfaction = (number: string) =>
