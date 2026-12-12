@@ -1,0 +1,37 @@
+export type Priority = "Low" | "Normal" | "High" | "Urgent";
+export type Status = "New" | "Open" | "Waiting on customer" | "Solved";
+
+export interface Ticket {
+  number: number;
+  subject: string;
+  priority: Priority;
+  status: Status;
+  created_at: string;
+  first_answered_at: string | null;
+  solved_at: string | null;
+  contact: { id: number; name: string };
+  organization: { id: number; name: string };
+  assignee: { id: number; name: string } | null;
+}
+
+export interface Meta {
+  statuses: Status[];
+  priorities: Priority[];
+  team: { id: number; name: string }[];
+  organizations: { id: number; name: string; industry: string }[];
+  contacts: { id: number; name: string; organization_id: number; job_title: string }[];
+}
+
+export type SortKey =
+  | "number" | "subject" | "organization" | "contact" | "priority" | "status" | "assignee" | "created";
+
+export interface TicketQuery {
+  q: string;
+  status: string;
+  priority: string;
+  organizationId: string;
+  assignee: string;
+  sort: SortKey;
+  direction: "asc" | "desc";
+  page: number;
+}

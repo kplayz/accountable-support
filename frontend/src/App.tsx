@@ -1,0 +1,31 @@
+import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import TicketsPage from "./TicketsPage";
+
+export default function App() {
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true" />
+          <div>
+            <div className="brand-name">Accountable</div>
+            <div className="brand-product">Support</div>
+          </div>
+        </div>
+        <nav aria-label="Main">
+          <NavLink to="/tickets" className={({ isActive }) => (isActive ? "nav-link active" : "nav-link")}>
+            Tickets
+          </NavLink>
+        </nav>
+        <p className="sidebar-note">Support team: Maya, Tom, Priyanka and Luis</p>
+      </aside>
+      <main className="main">
+        <Routes>
+          <Route path="/" element={<Navigate to="/tickets" replace />} />
+          <Route path="/tickets" element={<TicketsPage />} />
+          <Route path="*" element={<Navigate to="/tickets" replace />} />
+        </Routes>
+      </main>
+    </div>
+  );
+}

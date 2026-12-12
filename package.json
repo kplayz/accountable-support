@@ -1,0 +1,13 @@
+{
+  "name": "accountable-support",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": ["frontend", "e2e"],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "seed": "node scripts/seed.mjs",
+    "test": "npm run check:quick && npm run test:e2e",
+    "test:e2e": "npm run test -w e2e",
+    "check:quick": "npm run typecheck -w frontend && npm run test -w frontend && uv run pytest"
+  }
+}

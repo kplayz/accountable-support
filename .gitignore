@@ -73,3 +73,6 @@ Thumbs.db
 logs/
 *.log
 tmp/
+
+# Support database
+data/
