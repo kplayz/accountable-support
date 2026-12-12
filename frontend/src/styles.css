@@ -94,3 +94,14 @@ table.tickets { width: 100%; border-collapse: collapse; }
 .article-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 14px; }
 .article-form .actions { display: flex; justify-content: flex-end; gap: 8px; }
 a.btn { text-decoration: none; display: inline-block; }
+.check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.check input { padding: 0; }
+.sort-button.static { cursor: default; }
+.sla { display: flex; flex-direction: column; gap: 2px; font-size: 13px; align-items: flex-start; }
+.sla-line { display: flex; gap: 6px; white-space: nowrap; }
+.sla-label { color: var(--muted); min-width: 40px; }
+.sla-met .sla-text, .sla-ok .sla-text { color: var(--midnight); }
+.sla-near .sla-text { color: #8a5a00; font-weight: 600; }
+.sla-breached .sla-text { color: var(--raspberry); font-weight: 600; }
+.sla-flag-breached { background: var(--raspberry); color: #fff; }
+.sla-flag-near { background: var(--marigold); color: var(--midnight); }
