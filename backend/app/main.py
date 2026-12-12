@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import and_, case, func, insert, or_, select
+from sqlalchemy import and_, case, func, insert, or_, select, update
 from sqlalchemy.engine import Engine
 
 from . import dashboard, db, seed, sla
@@ -206,6 +206,113 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         )
         row = conn.execute(base.where(db.tickets.c.id == number)).one()
         return row_to_ticket(row)
+
+    def load_ticket(conn, number: int):
+        row = conn.execute(base.where(db.tickets.c.id == number)).first()
+        if row is None:
+            raise HTTPException(404, "Ticket not found")
+        return row
+
+    def team_name(conn, member_id: int | None) -> str:
+        if member_id is None:
+            return "nobody"
+        return conn.execute(
+            select(db.team_members.c.name).where(db.team_members.c.id == member_id)
+        ).scalar_one()
+
+    @app.get("/api/tickets/{number}")
+    def get_ticket(number: int, conn=Depends(get_conn)):
+        ticket = row_to_ticket(load_ticket(conn, number))
+        ticket["messages"] = [
+            {
+                "id": m.id,
+                "kind": m.kind,
+                "body": m.body,
+                "created_at": m.created_at,
+                "author": {"id": m.author_id, "name": m.author_name} if m.author_id else None,
+            }
+            for m in conn.execute(
+                select(db.ticket_messages, db.team_members.c.name.label("author_name"))
+                .select_from(
+                    db.ticket_messages.outerjoin(
+                        db.team_members, db.ticket_messages.c.author_id == db.team_members.c.id
+                    )
+                )
+                .where(db.ticket_messages.c.ticket_id == number)
+                .order_by(db.ticket_messages.c.created_at, db.ticket_messages.c.id)
+            )
+        ]
+        return ticket
+
+    class NewMessage(BaseModel):
+        kind: Literal["reply", "note", "customer"]
+        body: str = Field(min_length=1, max_length=10000)
+
+    @app.post("/api/tickets/{number}/messages", status_code=201)
+    def add_message(number: int, body: NewMessage, conn=Depends(get_conn)):
+        row = load_ticket(conn, number)
+        text = body.body.strip()
+        if not text:
+            raise HTTPException(422, "Write a message first")
+        # A reply or note is written as the ticket's assignee.
+        if body.kind != "customer" and row.assignee_id is None:
+            raise HTTPException(422, "Assign the ticket to someone before replying or adding a note")
+        now = seed.iso(datetime.now(timezone.utc))
+        conn.execute(
+            insert(db.ticket_messages).values(
+                ticket_id=number,
+                kind=body.kind,
+                author_id=row.assignee_id if body.kind != "customer" else None,
+                body=text,
+                created_at=now,
+            )
+        )
+        # Only the first reply to the customer counts as the first answer; notes never do.
+        if body.kind == "reply" and row.first_answered_at is None:
+            conn.execute(update(db.tickets).where(db.tickets.c.id == number).values(first_answered_at=now))
+        return get_ticket(number, conn)
+
+    class TicketChanges(BaseModel):
+        status: Literal["New", "Open", "Waiting on customer", "Solved"] | None = None
+        priority: Literal["Low", "Normal", "High", "Urgent"] | None = None
+        assignee_id: int | None = None
+
+    @app.patch("/api/tickets/{number}")
+    def change_ticket(number: int, body: TicketChanges, conn=Depends(get_conn)):
+        row = load_ticket(conn, number)
+        sent = body.model_fields_set
+        now = seed.iso(datetime.now(timezone.utc))
+        values: dict = {}
+        entries: list[str] = []
+        if "status" in sent and body.status is not None and body.status != row.status:
+            values["status"] = body.status
+            entries.append(f"Status changed from {row.status} to {body.status}")
+            if body.status == "Solved":
+                values["solved_at"] = now
+            elif row.status == "Solved":
+                values["solved_at"] = None
+        if "priority" in sent and body.priority is not None and body.priority != row.priority:
+            values["priority"] = body.priority
+            entries.append(f"Priority changed from {row.priority} to {body.priority}")
+        new_assignee = row.assignee_id
+        if "assignee_id" in sent and body.assignee_id != row.assignee_id:
+            if body.assignee_id is not None and conn.execute(
+                select(db.team_members.c.id).where(db.team_members.c.id == body.assignee_id)
+            ).first() is None:
+                raise HTTPException(422, "Unknown assignee")
+            values["assignee_id"] = new_assignee = body.assignee_id
+            entries.append(
+                f"Assignee changed from {team_name(conn, row.assignee_id)} to {team_name(conn, body.assignee_id)}"
+            )
+        if values:
+            conn.execute(update(db.tickets).where(db.tickets.c.id == number).values(**values))
+            for text in entries:
+                conn.execute(
+                    insert(db.ticket_messages).values(
+                        ticket_id=number, kind="change", author_id=new_assignee, body=text, created_at=now
+                    )
+                )
+        return get_ticket(number, conn)
 
     def satisfaction_view(conn, number: int) -> dict:
         row = conn.execute(base.where(db.tickets.c.id == number)).first()
