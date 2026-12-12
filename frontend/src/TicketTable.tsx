@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
-import { timeAgo, ticketNumber } from "./format";
+import { satisfactionPath, timeAgo, ticketNumber } from "./format";
+import Stars from "./Stars";
 import { SlaSummary } from "./Sla";
 import { PriorityPill, StatusPill } from "./Pills";
 import type { SortKey, Ticket } from "./types";
@@ -12,6 +13,7 @@ const COLUMNS: { key: SortKey; label: string }[] = [
   { key: "status", label: "Status" },
   { key: "assignee", label: "Assignee" },
   { key: "created", label: "Created" },
+  { key: "rating", label: "Rating" },
 ];
 
 interface Props {
@@ -60,6 +62,20 @@ export default function TicketTable({ tickets, sort, direction, onSort }: Props)
             <td><SlaSummary sla={t.sla} /></td>
             <td className="muted" title={new Date(t.created_at).toLocaleString("en-GB")}>
               {timeAgo(t.created_at)}
+            </td>
+            <td>
+              {t.satisfaction ? (
+                <div title={t.satisfaction.comment || undefined}>
+                  <Stars rating={t.satisfaction.rating} />
+                  {t.satisfaction.comment && <div className="muted rating-comment">{t.satisfaction.comment}</div>}
+                </div>
+              ) : t.status === "Solved" ? (
+                <Link className="satisfaction-link" to={satisfactionPath(t.number)}>
+                  Satisfaction page
+                </Link>
+              ) : (
+                <span className="muted">-</span>
+              )}
             </td>
           </tr>
         ))}

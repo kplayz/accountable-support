@@ -1,4 +1,6 @@
-import type { MessageKind, Meta, Ticket, TicketChanges, TicketDetail, TicketQuery } from "./types";
+import type {
+  MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges, TicketDetail, TicketQuery,
+} from "./types";
 
 export const PAGE_SIZE = 50;
 
@@ -67,3 +69,13 @@ export const changeTicket = (number: number, changes: TicketChanges) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes),
   }).then((r) => json<TicketDetail>(r));
+
+export const getSatisfaction = (number: string) =>
+  fetch(`/api/satisfaction/${encodeURIComponent(number)}`).then((r) => json<SatisfactionPageData>(r));
+
+export const submitRating = (number: number, rating: number, comment: string) =>
+  fetch(`/api/satisfaction/${number}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rating, comment }),
+  }).then((r) => json<SatisfactionPageData>(r));

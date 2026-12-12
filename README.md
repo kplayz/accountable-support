@@ -17,6 +17,7 @@ The first run installs what is missing, then starts the backend (port 8780) and 
 What it does so far:
 
 - A ticket list as the landing page, with search over subjects, customers and ticket numbers, filters by status, priority, organization and assignee, sortable columns and paging.
+- Customer satisfaction: a solved ticket without a rating shows a "Satisfaction page" link in the list (`/satisfaction/<ticket number>`). The customer rates the answer from 1 to 5 and can leave a comment. The rating and comment then show in the ticket list, which can be sorted by rating. Most solved sample tickets already have a rating.
 - SLA targets by priority (Urgent 1 h and 4 h, High 4 h and 1 day, Normal 8 h and 3 days, Low 1 day and 1 week, for the first reply and for solving). The list shows the time left on each, marks tickets near a target, flags breached ones, and has a "Breached only" filter. The logic is in `backend/app/sla.py` and `frontend/src/Sla.tsx`.
 - Add ticket, on behalf of a customer contact.
 - Ticket detail: click a subject to open the conversation, oldest first, with internal notes shown differently and an entry for every change. Reply, add an internal note, record the customer's answer, and change the status, priority or assignee. Replies and notes are written as the assignee, so assign the ticket first. The first reply sets when it was first answered; notes don't.

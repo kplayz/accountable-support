@@ -24,6 +24,7 @@ SORTS = {
     "status": STATUS_RANK,
     "assignee": func.lower(func.coalesce(db.team_members.c.name, "~")),
     "created": db.tickets.c.created_at,
+    "rating": func.coalesce(db.ratings.c.rating, 0),
 }
 
 
@@ -55,11 +56,15 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             db.organizations.c.id.label("organization_id"),
             db.organizations.c.name.label("organization_name"),
             db.team_members.c.name.label("assignee_name"),
+            db.ratings.c.rating.label("rating"),
+            db.ratings.c.comment.label("rating_comment"),
+            db.ratings.c.created_at.label("rated_at"),
         )
         .select_from(
             db.tickets.join(db.contacts, db.tickets.c.contact_id == db.contacts.c.id)
             .join(db.organizations, db.contacts.c.organization_id == db.organizations.c.id)
             .outerjoin(db.team_members, db.tickets.c.assignee_id == db.team_members.c.id)
+            .outerjoin(db.ratings, db.ratings.c.ticket_id == db.tickets.c.id)
         )
     )
 
@@ -75,6 +80,9 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             "contact": {"id": r.contact_id, "name": r.contact_name},
             "organization": {"id": r.organization_id, "name": r.organization_name},
             "assignee": {"id": r.assignee_id, "name": r.assignee_name} if r.assignee_id else None,
+            "satisfaction": {"rating": r.rating, "comment": r.rating_comment, "rated_at": r.rated_at}
+            if r.rating is not None
+            else None,
             "sla": sla.sla_for(r.priority, r.created_at, r.first_answered_at, r.solved_at),
         }
 
@@ -301,6 +309,46 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                     )
                 )
         return get_ticket(number, conn)
+
+    def satisfaction_view(conn, number: int) -> dict:
+        row = conn.execute(base.where(db.tickets.c.id == number)).first()
+        if row is None:
+            raise HTTPException(404, "Ticket not found")
+        t = row_to_ticket(row)
+        return {
+            "number": t["number"],
+            "subject": t["subject"],
+            "status": t["status"],
+            "organization": t["organization"],
+            "contact": t["contact"],
+            "solved_at": t["solved_at"],
+            "satisfaction": t["satisfaction"],
+        }
+
+    @app.get("/api/satisfaction/{number}")
+    def get_satisfaction(number: int, conn=Depends(get_conn)):
+        return satisfaction_view(conn, number)
+
+    class NewRating(BaseModel):
+        rating: int = Field(ge=1, le=5)
+        comment: str = Field(default="", max_length=2000)
+
+    @app.post("/api/satisfaction/{number}", status_code=201)
+    def rate_ticket(number: int, body: NewRating, conn=Depends(get_conn)):
+        view = satisfaction_view(conn, number)
+        if view["status"] != "Solved":
+            raise HTTPException(409, "This ticket has not been solved yet")
+        if view["satisfaction"] is not None:
+            raise HTTPException(409, "This ticket has already been rated")
+        conn.execute(
+            insert(db.ratings).values(
+                ticket_id=number,
+                rating=body.rating,
+                comment=body.comment.strip(),
+                created_at=seed.iso(datetime.now(timezone.utc)),
+            )
+        )
+        return satisfaction_view(conn, number)
 
     return app
 

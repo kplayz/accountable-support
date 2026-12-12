@@ -4,7 +4,8 @@ import Composer from "./Composer";
 import Conversation from "./Conversation";
 import TicketControls from "./TicketControls";
 import { getMeta, getTicket } from "./api";
-import { ticketNumber } from "./format";
+import { satisfactionPath, ticketNumber } from "./format";
+import Stars from "./Stars";
 import { SlaClockLine } from "./Sla";
 import { PriorityPill, StatusPill } from "./Pills";
 import type { Meta, TicketDetail } from "./types";
@@ -76,6 +77,21 @@ export default function TicketPage() {
             <SlaClockLine label="First reply" clock={ticket.sla.first_reply} />
             <SlaClockLine label="Solve" clock={ticket.sla.solve} />
           </section>
+          {ticket.status === "Solved" && (
+            <section className="panel" aria-label="Satisfaction">
+              <h2>Satisfaction</h2>
+              {ticket.satisfaction ? (
+                <>
+                  <Stars rating={ticket.satisfaction.rating} />
+                  {ticket.satisfaction.comment && <p>{ticket.satisfaction.comment}</p>}
+                </>
+              ) : (
+                <p className="muted">
+                  Not rated yet. <Link to={satisfactionPath(ticket.number)}>Open the customer's rating page</Link>
+                </p>
+              )}
+            </section>
+          )}
           <section className="panel" aria-label="Customer">
             <h2>Customer</h2>
             <p>{ticket.contact.name}</p>

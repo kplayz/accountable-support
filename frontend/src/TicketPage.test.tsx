@@ -16,6 +16,7 @@ const base: TicketDetail = {
   created_at: "2026-06-01T10:00:00Z", first_answered_at: null, solved_at: null,
   contact: { id: 1, name: "Sam Carter" }, organization: { id: 1, name: "Harbor & Pine" },
   assignee: { id: 1, name: "Maya Brooks" },
+  satisfaction: null,
   sla: {
     first_reply: { target_hours: 4, due_at: "2026-06-01T14:00:00Z", state: "ok", stopped: false, seconds_left: 3600 },
     solve: { target_hours: 24, due_at: "2026-06-02T10:00:00Z", state: "ok", stopped: false, seconds_left: 80000 },
@@ -86,4 +87,11 @@ it("saves a status change", async () => {
   await userEvent.selectOptions(screen.getByLabelText("Status"), "Solved");
   const patch = calls.find((c) => c.init?.method === "PATCH")!;
   expect(JSON.parse(patch.init!.body as string)).toEqual({ status: "Solved" });
+});
+
+it("shows the rating page link on a solved, unrated ticket", async () => {
+  mockFetch({ ...base, status: "Solved" });
+  renderPage();
+  const link = await screen.findByRole("link", { name: /rating page/ });
+  expect(link).toHaveAttribute("href", "/satisfaction/1010");
 });
