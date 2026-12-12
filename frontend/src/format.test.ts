@@ -19,3 +19,16 @@ it("formats numbers and slugs", () => {
   expect(ticketNumber(1042)).toBe("#1042");
   expect(slug("Waiting on customer")).toBe("waiting-on-customer");
 });
+
+import { formatHours, shortDate } from "./format";
+
+it("formats hours as minutes, hours or days", () => {
+  expect(formatHours(null)).toBe("No data");
+  expect(formatHours(0.5)).toBe("30 min");
+  expect(formatHours(6.25)).toBe("6.3 h");
+  expect(formatHours(72)).toBe("3 days");
+});
+
+it("formats a week start", () => {
+  expect(shortDate("2030-05-06")).toBe("6 May");
+});
