@@ -19,6 +19,19 @@ export function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
 }
 
+/** "45 min", "6.5 h", "2.1 days" for a length of time given in hours. */
+export function formatHours(hours: number | null): string {
+  if (hours === null) return "No data";
+  if (hours < 1) return `${Math.round(hours * 60)} min`;
+  if (hours < 48) return `${Math.round(hours * 10) / 10} h`;
+  return `${Math.round((hours / 24) * 10) / 10} days`;
+}
+
+/** "5 Mar" for an ISO date. */
+export function shortDate(iso: string): string {
+  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
 export function satisfactionPath(number: number): string {
   return `/satisfaction/${number}`;
 }

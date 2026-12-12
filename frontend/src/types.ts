@@ -90,3 +90,17 @@ export interface TicketChanges {
   priority?: Priority;
   assignee_id?: number | null;
 }
+
+export interface Dashboard {
+  totals: { tickets: number; open: number; solved: number };
+  volume_by_week: { week: string; created: number; solved: number }[];
+  response_times: {
+    priority: Priority;
+    first_reply_hours: number | null;
+    solve_hours: number | null;
+    first_reply_target: number;
+    solve_target: number;
+  }[];
+  sla_breaches: { priority: Priority; tickets: number; first_reply: number; solve: number }[];
+  satisfaction_by_week: { week: string; average: number; ratings: number }[];
+}

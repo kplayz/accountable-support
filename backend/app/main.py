@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import and_, case, func, insert, or_, select, update
 from sqlalchemy.engine import Engine
 
-from . import db, seed, sla
+from . import dashboard, db, seed, sla
 
 PRIORITY_RANK = case(
     *[(db.tickets.c.priority == p, i) for i, p in enumerate(db.PRIORITIES)], else_=0
@@ -113,6 +113,10 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 )
             ],
         }
+
+    @app.get("/api/dashboard")
+    def get_dashboard(conn=Depends(get_conn)):
+        return dashboard.build(conn)
 
     @app.get("/api/tickets")
     def list_tickets(

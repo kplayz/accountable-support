@@ -1,5 +1,5 @@
 import type {
-  MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges, TicketDetail, TicketQuery,
+  Dashboard, MessageKind, Meta, SatisfactionPageData, Ticket, TicketChanges, TicketDetail, TicketQuery,
 } from "./types";
 
 export const PAGE_SIZE = 50;
@@ -69,6 +69,8 @@ export const changeTicket = (number: number, changes: TicketChanges) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(changes),
   }).then((r) => json<TicketDetail>(r));
+
+export const getDashboard = () => fetch("/api/dashboard").then((r) => json<Dashboard>(r));
 
 export const getSatisfaction = (number: string) =>
   fetch(`/api/satisfaction/${encodeURIComponent(number)}`).then((r) => json<SatisfactionPageData>(r));
