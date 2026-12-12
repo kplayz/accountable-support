@@ -9,6 +9,7 @@ export function ticketParams(query: TicketQuery): URLSearchParams {
   if (query.priority) p.set("priority", query.priority);
   if (query.organizationId) p.set("organization_id", query.organizationId);
   if (query.assignee) p.set("assignee", query.assignee);
+  if (query.breached) p.set("breached", "true");
   p.set("sort", query.sort);
   p.set("direction", query.direction);
   p.set("limit", String(PAGE_SIZE));
