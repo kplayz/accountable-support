@@ -1,0 +1,26 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import TicketTable from "./TicketTable";
+import type { Ticket } from "./types";
+
+const ticket: Ticket = {
+  number: 1010, subject: "Wi-Fi drops every afternoon", priority: "Urgent", status: "Open",
+  created_at: "2026-06-01T10:00:00Z", first_answered_at: null, solved_at: null,
+  contact: { id: 1, name: "Sam Carter" }, organization: { id: 1, name: "Harbor & Pine" }, assignee: null,
+};
+
+it("shows ticket details and marks unassigned tickets", () => {
+  render(<TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={() => {}} />);
+  expect(screen.getByText("#1010")).toBeInTheDocument();
+  expect(screen.getByText("Harbor & Pine")).toBeInTheDocument();
+  expect(screen.getByText("Unassigned")).toBeInTheDocument();
+  expect(screen.getByText("Urgent")).toBeInTheDocument();
+});
+
+it("reports the sort column and its direction", async () => {
+  const onSort = vi.fn();
+  render(<TicketTable tickets={[ticket]} sort="created" direction="desc" onSort={onSort} />);
+  expect(screen.getByRole("columnheader", { name: /Created/ })).toHaveAttribute("aria-sort", "descending");
+  await userEvent.click(screen.getByRole("button", { name: /Priority/ }));
+  expect(onSort).toHaveBeenCalledWith("priority");
+});

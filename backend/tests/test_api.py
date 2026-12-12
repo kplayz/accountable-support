@@ -1,0 +1,100 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app import db, seed
+from app.main import create_app
+
+
+@pytest.fixture()
+def client(tmp_path):
+    engine = db.make_engine(str(tmp_path / "t.db"))
+    with TestClient(create_app(engine)) as c:
+        yield c
+
+
+def test_seed_shape(client):
+    meta = client.get("/api/meta").json()
+    assert len(meta["team"]) == 4
+    assert len(meta["organizations"]) == 24
+    total = client.get("/api/tickets?limit=200").json()
+    assert 140 <= total["total"] <= 160
+    statuses = {t["status"] for t in total["tickets"]}
+    priorities = {t["priority"] for t in total["tickets"]}
+    assert statuses == set(db.STATUSES)
+    assert priorities == set(db.PRIORITIES)
+
+
+def test_seed_dates_are_relative_to_now(tmp_path):
+    engine = db.make_engine(str(tmp_path / "s.db"))
+    db.create_schema(engine)
+    now = datetime(2030, 5, 1, 12, 0, tzinfo=timezone.utc)
+    seed.reset_data(engine, now=now)
+    with engine.connect() as conn:
+        from sqlalchemy import func, select
+
+        newest = conn.execute(select(func.max(db.tickets.c.created_at))).scalar_one()
+        oldest = conn.execute(select(func.min(db.tickets.c.created_at))).scalar_one()
+    assert datetime.fromisoformat(newest.replace("Z", "+00:00")) <= now
+    assert now - datetime.fromisoformat(oldest.replace("Z", "+00:00")) <= timedelta(days=91)
+
+
+def test_search_subjects_and_customers(client):
+    meta = client.get("/api/meta").json()
+    org = meta["organizations"][0]["name"]
+    r = client.get("/api/tickets", params={"q": org, "limit": 200}).json()
+    assert r["total"] > 0
+    assert all(t["organization"]["name"] == org for t in r["tickets"])
+    r = client.get("/api/tickets", params={"q": "wi-fi drops"}).json()
+    assert r["total"] > 0
+    assert all("wi-fi drops" in t["subject"].lower() for t in r["tickets"])
+
+
+def test_filters(client):
+    r = client.get("/api/tickets", params={"status": ["Open", "New"], "priority": "Urgent", "limit": 200}).json()
+    assert all(t["status"] in ("Open", "New") and t["priority"] == "Urgent" for t in r["tickets"])
+    r = client.get("/api/tickets", params={"assignee": "none", "limit": 200}).json()
+    assert r["total"] > 0 and all(t["assignee"] is None for t in r["tickets"])
+    r = client.get("/api/tickets", params={"assignee": "2", "limit": 200}).json()
+    assert all(t["assignee"]["id"] == 2 for t in r["tickets"])
+    r = client.get("/api/tickets", params={"organization_id": 3, "limit": 200}).json()
+    assert all(t["organization"]["id"] == 3 for t in r["tickets"])
+
+
+def test_sorting(client):
+    r = client.get("/api/tickets", params={"sort": "priority", "direction": "desc", "limit": 200}).json()
+    ranks = [db.PRIORITIES.index(t["priority"]) for t in r["tickets"]]
+    assert ranks == sorted(ranks, reverse=True)
+    r = client.get("/api/tickets", params={"sort": "number", "direction": "asc", "limit": 200}).json()
+    nums = [t["number"] for t in r["tickets"]]
+    assert nums == sorted(nums)
+    assert client.get("/api/tickets", params={"sort": "nope"}).status_code == 422
+
+
+def test_paging(client):
+    a = client.get("/api/tickets", params={"limit": 10, "offset": 0, "sort": "number", "direction": "asc"}).json()
+    b = client.get("/api/tickets", params={"limit": 10, "offset": 10, "sort": "number", "direction": "asc"}).json()
+    assert len(a["tickets"]) == 10 and a["total"] == b["total"]
+    assert a["tickets"][-1]["number"] < b["tickets"][0]["number"]
+
+
+def test_add_ticket_persists(client):
+    contact = client.get("/api/meta").json()["contacts"][0]
+    r = client.post(
+        "/api/tickets",
+        json={"subject": "Printer jammed", "contact_id": contact["id"], "priority": "High", "assignee_id": 1,
+              "message": "Paper stuck again."},
+    )
+    assert r.status_code == 201
+    t = r.json()
+    assert t["status"] == "New" and t["priority"] == "High" and t["assignee"]["id"] == 1
+    found = client.get("/api/tickets", params={"q": "printer jammed"}).json()
+    assert [x["number"] for x in found["tickets"]] == [t["number"]]
+    assert t["number"] > 1001
+
+
+def test_add_ticket_validation(client):
+    assert client.post("/api/tickets", json={"subject": "  ", "contact_id": 1}).status_code == 422
+    assert client.post("/api/tickets", json={"subject": "x", "contact_id": 99999}).status_code == 422
+    assert client.post("/api/tickets", json={"subject": "x", "contact_id": 1, "priority": "Huge"}).status_code == 422
