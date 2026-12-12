@@ -78,6 +78,16 @@ ticket_messages = Table(
     Column("created_at", String, nullable=False),
 )
 
+# The customer's rating of a solved ticket, from 1 to 5, with an optional comment.
+ratings = Table(
+    "ratings",
+    metadata,
+    Column("ticket_id", Integer, ForeignKey("tickets.id"), primary_key=True),
+    Column("rating", Integer, nullable=False),
+    Column("comment", Text, nullable=False, default=""),
+    Column("created_at", String, nullable=False),
+)
+
 
 def database_path() -> str:
     return os.environ.get("SUPPORT_DB") or str(ROOT / "data" / "support.db")

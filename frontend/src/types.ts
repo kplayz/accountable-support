@@ -29,6 +29,23 @@ export interface Ticket {
   organization: { id: number; name: string };
   assignee: { id: number; name: string } | null;
   sla: Sla;
+  satisfaction: Satisfaction | null;
+}
+
+export interface Satisfaction {
+  rating: number;
+  comment: string;
+  rated_at: string;
+}
+
+export interface SatisfactionPageData {
+  number: number;
+  subject: string;
+  status: Status;
+  organization: { id: number; name: string };
+  contact: { id: number; name: string };
+  solved_at: string | null;
+  satisfaction: Satisfaction | null;
 }
 
 export interface Meta {
@@ -40,7 +57,7 @@ export interface Meta {
 }
 
 export type SortKey =
-  | "number" | "subject" | "organization" | "contact" | "priority" | "status" | "assignee" | "created";
+  | "number" | "subject" | "organization" | "contact" | "priority" | "status" | "assignee" | "created" | "rating";
 
 export interface TicketQuery {
   q: string;
